@@ -92,6 +92,29 @@ python scripts/train_projection_classifier.py \
     --output-dir lungscan_tester/models
 ```
 
+## Демонстрация на синтетических DICOM
+
+Если под рукой нет реальных исследований, запустите демо-скрипт. Он создаёт папку `demo_data/` с восьмью synthetic-кейсами и прогоняет их через валидатор с включённым ML:
+
+```bash
+python demo.py
+```
+
+Пример вывода:
+
+```text
+[OK] valid_ct             expected=True  got=True  | reason=ok
+[OK] coronal_ct           expected=False got=False | reason=not_axial:coronal
+[OK] sagittal_ct          expected=False got=False | reason=not_axial:sagittal
+[OK] oblique_ct           expected=False got=False | reason=not_axial:None
+[OK] xray                 expected=False got=False | reason=not_ct_modality:DX
+[OK] mri                  expected=False got=False | reason=not_ct_modality:MR
+[OK] scout                expected=False got=False | reason=localizer_scout_series
+[OK] few_slices           expected=False got=False | reason=too_few_slices:5<10
+
+Корректно классифицировано: 8/8
+```
+
 ## Тесты
 
 ```bash

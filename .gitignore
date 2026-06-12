@@ -23,3 +23,6 @@ venv/
 # Temporary research artefacts
 tmp_bpreg/
 tmp_extract/
+
+# Generated demo data
+demo_data/
