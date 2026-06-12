@@ -1,0 +1,138 @@
+{
+  "model_type": "rf",
+  "dataset": {
+    "total": 179,
+    "positive": 56,
+    "negative": 123,
+    "train_size": 134,
+    "test_size": 45
+  },
+  "metrics": {
+    "accuracy": 0.9111,
+    "precision": 0.7778,
+    "recall": 1.0,
+    "f1": 0.875,
+    "roc_auc": 0.9217,
+    "cv_f1_mean": 0.9142,
+    "cv_f1_std": 0.0589
+  },
+  "classification_report": {
+    "incorrect": {
+      "precision": 1.0,
+      "recall": 0.8709677419354839,
+      "f1-score": 0.9310344827586207,
+      "support": 31.0
+    },
+    "correct": {
+      "precision": 0.7777777777777778,
+      "recall": 1.0,
+      "f1-score": 0.875,
+      "support": 14.0
+    },
+    "accuracy": 0.9111111111111111,
+    "macro avg": {
+      "precision": 0.8888888888888888,
+      "recall": 0.935483870967742,
+      "f1-score": 0.9030172413793103,
+      "support": 45.0
+    },
+    "weighted avg": {
+      "precision": 0.9308641975308641,
+      "recall": 0.9111111111111111,
+      "f1-score": 0.9136015325670498,
+      "support": 45.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      27,
+      4
+    ],
+    [
+      0,
+      14
+    ]
+  ],
+  "top_features": [
+    {
+      "feature": "orientation_confidence",
+      "importance": 0.138071
+    },
+    {
+      "feature": "orientation_axial",
+      "importance": 0.127905
+    },
+    {
+      "feature": "positions_count",
+      "importance": 0.126156
+    },
+    {
+      "feature": "slices_count",
+      "importance": 0.108162
+    },
+    {
+      "feature": "is_ct",
+      "importance": 0.073597
+    },
+    {
+      "feature": "orientation_agreement",
+      "importance": 0.070209
+    },
+    {
+      "feature": "ct_slice_ratio",
+      "importance": 0.058163
+    },
+    {
+      "feature": "body_part_other",
+      "importance": 0.043491
+    },
+    {
+      "feature": "body_part_missing",
+      "importance": 0.040424
+    },
+    {
+      "feature": "position_monotonic",
+      "importance": 0.03527
+    },
+    {
+      "feature": "unique_pixel_spacings_count",
+      "importance": 0.026636
+    },
+    {
+      "feature": "unique_columns_count",
+      "importance": 0.023258
+    },
+    {
+      "feature": "total_slices",
+      "importance": 0.022383
+    },
+    {
+      "feature": "body_part_chest",
+      "importance": 0.022094
+    },
+    {
+      "feature": "unique_rows_count",
+      "importance": 0.020939
+    },
+    {
+      "feature": "has_oblique",
+      "importance": 0.013617
+    },
+    {
+      "feature": "total_series_count",
+      "importance": 0.009805
+    },
+    {
+      "feature": "has_localizer_image_type",
+      "importance": 0.009638
+    },
+    {
+      "feature": "orientation_coronal",
+      "importance": 0.005989
+    },
+    {
+      "feature": "valid_axial_series_count",
+      "importance": 0.005251
+    }
+  ]
+}

@@ -1,74 +1,120 @@
-# LungScan API
+# CTVAL — Chest CT projection validator
 
-API для автоматического определения патологии лёгких по КТ грудной клетки  
-на основе 3D нейросети **MedicalNet (ResNet-18)**.
+Проверяет, что DICOM-исследование является корректной **аксиальной КТ грудной клетки** (или LDCT), прежде чем подавать его на вход модели классификации патологий.
 
-Модель принимает **DICOM-исследование (ZIP архив)** и возвращает:
-- классификацию: `normal` / `pathology`
-- вероятность патологии
+Что проверяется:
+- модальность — только `CT` / `LDCT`;
+- отбраковка серий `LOCALIZER` / `SCOUT` / `PROJECTION IMAGE` по `ImageType`;
+- ориентация срезов по `ImageOrientationPatient` (должна быть `axial`);
+- геометрическая согласованность серии (размеры, pixel spacing, IOP, монотонность позиций);
+- минимальное число срезов;
+- `BodyPartExamined` (опционально);
+- лёгкий ML-валидатор проекции на основе DICOM-метаданных (опционально).
 
-
-## Запуск через Docker (CPU)
-
-### 1. Скачать образ
-```bash
-docker pull ntise/lungscan-api:cpu
-```
-
-### 2. Запустить контейнер
-```bash
-docker run -p 8000:8000 ntise/lungscan-api:cpu
-```
-
-
-### 3. Открыть документацию API
-```bash
-http://localhost:8000/docs
-```
----
-Использование в backend
-
-Пример запроса из Python
-```python
-import requests
-
-with open("study.zip", "rb") as f:
-    r = requests.post(
-        "http://localhost:8000/predict",
-        files={"file": f}
-    )
-
-print(r.json())
+## Структура
 
 ```
+.
+├── lungscan_tester/
+│   ├── __init__.py
+│   ├── validation.py              # rule-based валидация
+│   ├── projection_model.py        # ML-валидатор проекции
+│   ├── models/
+│   │   ├── projection_classifier.joblib
+│   │   └── projection_classifier_metadata.pkl
+│   └── tests/
+│       ├── test_validation.py
+│       └── test_projection_model.py
+├── scripts/
+│   ├── validate_all_test_data.py  # пример массовой валидации
+│   ├── extract_dicom_features.py
+│   ├── train_projection_classifier.py
+│   ├── generate_synthetic_negatives.py
+│   ├── test_ml_on_synthetic_negatives.py
+│   ├── compare_validation.py
+│   ├── compare_ml_validation.py
+│   └── generate_projection_report.py
+├── reports/
+│   ├── REPORT_PROJECTION_VALIDATION.md
+│   └── REPORT_ALL_TEST_DATA_VALIDATION.md
+├── requirements.txt
+└── README.md
+```
 
----
-
-## Тестирование на внешнем датасете
-
-В репозитории находится отдельный пакет `lungscan_tester/` для комплексного тестирования API:
-
-- **Форматы входных данных** — проверка валидации ZIP, DICOM, пустых файлов и т.д.
-- **Инференс** — прогон внешнего датасета (MosMedData CT Lung Nodule Type III) через API.
-- **Отчёты** — автоматическая генерация Markdown-отчётов с метриками и анализом ошибок.
-
-### Быстрый старт
+## Установка
 
 ```bash
-# Установка зависимостей
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# Запуск всех тестов
-python run_tests.py
-
-# Или через pytest
-pytest lungscan_tester/tests/test_api.py -v
 ```
 
-После прогона отчёты сохраняются в `reports/`:
-- `REPORT_API_FORMATS.md` — форматы данных и валидация
-- `REPORT_TESTING.md` — результаты инференса и анализ ошибок (LUNGNODULE Type III)
-- `REPORT_CT_LUNGCR.md` — результаты на датасете CT_LUNGCR
-- `REPORT_COMBINED.md` — сводный отчёт
+## Быстрый старт
 
-Подробнее см. [`lungscan_tester/README.md`](lungscan_tester/README.md).
+```python
+from lungscan_tester.validation import validate_chest_ct_study
+
+result = validate_chest_ct_study(
+    "path/to/study",          # папка с DICOM или .zip
+    min_slices=10,
+    require_body_part_chest=False,
+    ml_validation_enabled=True,
+)
+
+print(result["valid"])      # True / False
+print(result["reason"])     # "ok" или причина отказа
+print(result["orientation"])
+print(result["slices_count"])
+print(result["body_part"])
+```
+
+Если `ml_validation_enabled=True`, результат будет дополнен:
+
+```python
+ml = result["details"]["ml_projection"]
+print(ml["ml_valid"])         # True / False
+print(ml["ml_probability"])   # вероятность корректной проекции
+```
+
+## CLI / массовая валидация
+
+```bash
+# валидация всех исследований в папке с реестром Excel
+python scripts/validate_all_test_data.py
+
+# извлечение DICOM-метаданных
+python scripts/extract_dicom_features.py --input test/ --output features.json
+
+# обучение классификатора проекции
+python scripts/train_projection_classifier.py \
+    --features features.json \
+    --labels labels.json \
+    --output-dir lungscan_tester/models
+```
+
+## Тесты
+
+```bash
+pytest lungscan_tester/tests/ -q
+```
+
+> Тесты `test_validation.py`, которым нужны реальные DICOM-данные, будут пропущены (`skip`), если директории `test/` и `CT/` отсутствуют.
+
+## Интерпретация результатов
+
+Основные причины отказа (`result["reason"]`):
+
+| Причина | Описание |
+|---------|----------|
+| `no_dicom_files` | Не найдено DICOM-файлов |
+| `not_ct_modality:XX` | Модальность не `CT`/`LDCT` |
+| `localizer_scout_series` | Серия является скаутом/локализатором |
+| `not_axial:coronal/sagittal/oblique` | Срезы не аксиальные |
+| `geometry_mismatch:...` | Несогласованность геометрии серии |
+| `too_few_slices:N<10` | Мало срезов |
+| `body_part_not_chest:...` | `BodyPartExamined` не грудная клетка (если включена проверка) |
+| `ml_projection_invalid:...` | ML-валидатор отклонил проекцию |
+
+## Лицензия
+
+Для внутреннего использования.

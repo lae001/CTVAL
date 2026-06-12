@@ -14,7 +14,12 @@ __pycache__/
 # Virtual environments
 venv/
 .env/
+.venv_validation/
 
 # IDE
 .vscode/
 .idea/
+
+# Temporary research artefacts
+tmp_bpreg/
+tmp_extract/

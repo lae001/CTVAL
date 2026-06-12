@@ -1,6 +1,7 @@
 """
-LungScan Tester — пакет для тестирования LungScan API
-на внешнем датасете MosMedData CT Lung Nodule.
+CTVAL — Chest CT projection validator.
+
+Rule-based + lightweight ML validation of DICOM studies for axial chest CT.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
